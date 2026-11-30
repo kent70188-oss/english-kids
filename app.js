@@ -364,7 +364,7 @@ function mouthHtml(r) {
   if (!m) return '';
   return `<div class="card mouth"><div class="mouth-pics">${m.shapes.map((k, i) => `${i ? '<span class="mouth-arrow" aria-hidden="true">➜</span>' : ''}<figure>${mouthSvg(k)}<figcaption>${esc(shapeLabel(k))}</figcaption></figure>`).join('')}</div>
     <div class="mouth-text"><h2>👄 嘴型教學</h2><ol>${m.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><p class="mouth-tip">💡 ${esc(m.tip)}</p>
-    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。想聽在字裡怎麼唸，請按下面的例字。<br><span style="font-size:11px">真人發音錄音：取自維基共享資源（Wikimedia Commons）的美式英語單字和國際音標錄音，GFDL／CC BY-SA 授權，作者見各檔案頁面；本軟體剪出其中的單音。</span></p><p><button class="btn ghost sm" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button> <button class="btn ghost sm" data-say="${esc(r.words[0].en)}">🔊 正常速度</button></p></div></div>`;
+    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。想聽在字裡怎麼唸，請按下面的例字。<br><span style="font-size:11px">真人發音錄音：母音與 j、k、n、ng、r、l、w 取自 Philip Neal Whitman（The Ohio State University 英語發音教學表，CC BY-NC）；sh、s、th、ch、f 取自維基共享資源（GFDL／CC BY-SA）。本軟體剪出其中的單音，僅供非商業使用。</span></p><p><button class="btn ghost sm" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button> <button class="btn ghost sm" data-say="${esc(r.words[0].en)}">🔊 正常速度</button></p></div></div>`;
 }
 function phonicsQuestions(rule) {
   const mine = new Set(rule.words.map((w) => w.en.toLowerCase()));
