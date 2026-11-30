@@ -458,3 +458,28 @@ select, input { background: var(--card); color: var(--ink); }
   .vrow select { min-width: 0; }
   .vrow .btn { padding: 9px 12px; }
 }
+
+/* ---------- 手機：更大、更可愛的下方選單（可以左右滑） ---------- */
+#rail .ri { border-radius: 50%; }
+#rail [data-page='home'] .ri { background: #ffe3e3; }
+#rail [data-page='letters'] .ri { background: #e7f5ff; }
+#rail [data-page='phonics'] .ri { background: #fff4e6; }
+#rail [data-page='words'] .ri { background: #ebfbee; }
+#rail [data-page='talk'] .ri { background: #fff0f6; }
+#rail [data-page='listen'] .ri { background: #f3f0ff; }
+#rail [data-page='quiz'] .ri { background: #fff9db; }
+#rail [data-page='settings'] .ri { background: #e3fafc; }
+#rail [data-page='parent'] .ri { background: #fff3bf; }
+:root[data-theme='dark'] #rail .ri { background: rgba(255, 255, 255, .1) !important; }
+#rail .ri { width: 42px; height: 42px; }
+#rail .ri .ico { width: 32px; height: 32px; }
+@media (max-width: 760px) {
+  #rail { gap: 6px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  #rail button, #rail .parent-btn { min-width: 92px; padding: 8px 6px 8px; gap: 6px; font-size: 15px !important; border-radius: 22px; }
+  #rail .ri { width: 56px; height: 56px; }
+  #rail .ri .ico { width: 44px; height: 44px; }
+  #rail button[aria-current='page'] .ri { animation: hop .45s ease; }
+  .toast { bottom: calc(126px + env(safe-area-inset-bottom)); }
+}
+@keyframes hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px) scale(1.08); } 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { #rail button[aria-current='page'] .ri { animation: none; } }

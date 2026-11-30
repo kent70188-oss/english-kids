@@ -12,7 +12,7 @@ export const ICONS = {
   letters: svg(`<rect x="4" y="17" width="14" height="14" rx="4" fill="#ff6b6b" stroke="${O}" stroke-width="2.5"/><text x="11" y="28.5" font-size="11" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial Rounded MT Bold, Arial, sans-serif">A</text>
     <rect x="17" y="8" width="14" height="14" rx="4" fill="#4dabf7" stroke="${O}" stroke-width="2.5"/><text x="24" y="19.5" font-size="11" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial Rounded MT Bold, Arial, sans-serif">B</text>
     <rect x="30" y="17" width="14" height="14" rx="4" fill="#51cf66" stroke="${O}" stroke-width="2.5"/><text x="37" y="28.5" font-size="11" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial Rounded MT Bold, Arial, sans-serif">C</text>
-    <rect x="10" y="33" width="28" height="7" rx="3.5" fill="#ffd166" stroke="${O}" stroke-width="2.5"/>`),
+    <rect x="10" y="33" width="28" height="7" rx="3.5" fill="#ffd166" stroke="${O}" stroke-width="2.5"/><circle cx="20" cy="36.5" r="1.1" fill="${O}"/><circle cx="28" cy="36.5" r="1.1" fill="${O}"/>`),
   phonics: svg(`<circle cx="20" cy="25" r="15" fill="#ffd8a8" stroke="${O}" stroke-width="${W}"/>
     <circle cx="14" cy="21" r="1.9" fill="${O}"/><circle cx="24" cy="21" r="1.9" fill="${O}"/>
     <ellipse cx="19" cy="30.5" rx="4.5" ry="3.8" fill="#e8596e" stroke="${O}" stroke-width="2"/>
@@ -20,6 +20,7 @@ export const ICONS = {
     <path d="M37 18 Q41 25 37 32" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/><path d="M42 14 Q48 25 42 36" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round"/>`),
   words: svg(`<rect x="9" y="5" width="30" height="38" rx="7" fill="#fff" stroke="${O}" stroke-width="${W}"/>
     <circle cx="24" cy="21" r="8.5" fill="#ff6b6b" stroke="${O}" stroke-width="2.5"/><path d="M24 12.5 Q24 9 27.5 7.5" fill="none" stroke="${O}" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="28.5" cy="9.5" rx="3" ry="1.8" fill="#51cf66" stroke="${O}" stroke-width="1.8"/>
+    <circle cx="21" cy="21" r="1.4" fill="${O}"/><circle cx="27" cy="21" r="1.4" fill="${O}"/><path d="M22.2 24 Q24 25.6 25.8 24" fill="none" stroke="${O}" stroke-width="1.5" stroke-linecap="round"/>
     <rect x="15" y="34" width="18" height="4" rx="2" fill="#4dabf7"/>`),
   talk: svg(`<path d="M5 9 h22 a6 6 0 0 1 6 6 v8 a6 6 0 0 1 -6 6 h-12 l-6 5 v-5 h-4 a6 6 0 0 1 -6 -6 v-8 a6 6 0 0 1 6 -6z" transform="translate(2 0)" fill="#ff8fa3" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>
     <path d="M23 21 h16 a5 5 0 0 1 5 5 v7 a5 5 0 0 1 -5 5 h-2 v5 l-6 -5 h-8 a5 5 0 0 1 -5 -5 v-7 a5 5 0 0 1 5 -5z" fill="#74c0fc" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>

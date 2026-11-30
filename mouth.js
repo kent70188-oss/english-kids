@@ -92,7 +92,7 @@ export const MOUTH = {
 };
 
 // 「聽這個音」：只唸這個音本身（每個音兩次），不唸例字。
-// f：真人錄音（維基共享資源上語言學家錄的國際音標發音，GFDL／CC 授權），連不上時改用 sounds/ 裡電腦合成的聲音
+// f：真人錄音，檔案在 sounds/ipa/（從維基共享資源下載的語言學家國際音標發音，GFDL／CC BY-SA 授權；下面 IPA 是原始出處網址）
 // t：長母音就是字母的名字（A、I、O、U、E），ar、or、er、ow 本身就是英文字，用電腦語音唸最準
 export const IPA = {
 "ae": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c9/Near-open_front_unrounded_vowel.ogg/Near-open_front_unrounded_vowel.ogg.mp3",

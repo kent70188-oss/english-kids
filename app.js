@@ -1,6 +1,6 @@
 import { wordsOf, lineWeight, envelope, findPauses, alignLines, applyAnchors, wordTimes } from './align.js';
 import { ready } from './bridge.js';
-import { MOUTH, SOUND, IPA, LOCAL, mouthSvg, shapeLabel } from './mouth.js';
+import { MOUTH, SOUND, LOCAL, mouthSvg, shapeLabel } from './mouth.js';
 import { drawPic } from './pics.js';
 import { decorateRail, ICONS } from './icons.js';
 import { EX_ZH } from './ex_zh.js';
@@ -275,7 +275,7 @@ function renderPhonics() {
   seen('phonics', r.id);
   main().onclick = async (e) => {
     if (e.target.closest('[data-back]')) return go('phonics');
-    if (e.target.closest('[data-sound]')) return playSound(r);
+    if (e.target.closest('[data-sound]')) return playSound(r); // 第一個聲音在按下去的同一瞬間開始播，iPhone 才不會擋
     const sl = e.target.closest('[data-slow]');
     if (sl) return speak(sl.dataset.slow, { rate: 0.5 });
     const w = e.target.closest('[data-say]');
@@ -303,28 +303,30 @@ function highlight(word, id) {
 }
 // 聽這個音：只播這個音（每個音唸兩次），不唸例字
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// iPhone 的規定：只有「手指按下去那一刻」開始的聲音才能播。
+// 做法：只用同一個播放器；它在按下去時播過一次後，之後換檔案播放就不會被擋
+const player = new Audio();
+player.preload = 'auto';
 function playUrl(url) {
   return new Promise((ok) => {
-    const a = new Audio(url);
     let done = false;
-    const end = (v) => !done && ((done = true), ok(v));
-    a.onended = () => end(true);
-    a.onerror = () => end(false);
-    setTimeout(() => end(a.currentTime > 0), 4000);
-    a.play().catch(() => end(false));
+    const end = (v) => {
+      if (done) return;
+      done = true;
+      player.onended = player.onerror = null;
+      ok(v);
+    };
+    player.onended = () => end(true);
+    player.onerror = () => end(false);
+    setTimeout(() => end(!player.paused), 5000);
+    player.src = url;
+    player.play().catch(() => end(false));
   });
 }
-// 真人錄音優先；電腦版先問程式有沒有存好的檔案；都不行就用合成的聲音
-const ipaLocal = {};
+// 真人錄音已經放在軟體裡（sounds/ipa/），不用網路；萬一打不開，改用電腦合成的聲音
 async function playPart(p) {
   if (p.t) return speak(p.t, { rate: 0.7 });
-  let url = ipaLocal[p.f];
-  if (!url && !WEB && api.ipaAudio) {
-    try {
-      url = ipaLocal[p.f] = await api.ipaAudio(p.f, IPA[p.f]);
-    } catch {}
-  }
-  if (await playUrl(url || IPA[p.f])) return;
+  if (await playUrl(`sounds/ipa/${p.f}.mp3`)) return;
   if (LOCAL[p.f]) await playUrl(`sounds/${LOCAL[p.f]}.wav`);
 }
 async function playSound(r) {
