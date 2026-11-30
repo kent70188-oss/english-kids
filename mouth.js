@@ -117,18 +117,19 @@ export const IPA = {
 "s": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ac/Voiceless_alveolar_sibilant.ogg/Voiceless_alveolar_sibilant.ogg.mp3",
 "l": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d3/Velarized_alveolar_lateral_approximant.ogg/Velarized_alveolar_lateral_approximant.ogg.mp3"
 };
-// F：真人錄音（sh、s、th、ch、j、k 是用 tools/trim_ipa.py 剪掉後面母音的 .wav，只留子音本身）
-// S：電腦合成的持續音（n、ng、r、w、l 在真人錄音裡和母音黏在一起剪不開，用合成的「nnn」「rrr」才不會多一個「a」）
-const CUT = new Set(['sh', 's', 'th', 'ch', 'j', 'k']);
-const F = (k) => ({ url: `sounds/ipa/${k}.${CUT.has(k) ? 'wav' : 'mp3'}`, f: k });
-const S = (k) => ({ url: `sounds/${k}.wav` });
+// 全部都是真人錄音（tools/ 裡的程式做的，原始錄音來自維基共享資源，GFDL／CC BY-SA）：
+// - 母音：從美國人唸的單字（bat、bed、pig、top、but、put、moon、beat、saw、her、day、eye、go、cow）剪出來，
+//   量過共振峰和美式英語一致，再用 PSOLA 放慢到聽得清楚（tools/vowels_from_words.py）
+// - 子音：sh、s、th 依真人音色做成平順的氣流聲；ch、j、k 只留爆破；n、ng、r、l、w 剪母音前的那段（tools/trim_ipa.py）
+// - 長母音 u_e 唸字母 U；ar、or、tion 本身就是英文字（are、or、shun），用電腦語音唸
+const F = (k) => ({ url: `sounds/ipa/${k}.${k === 'f' ? 'mp3' : 'wav'}`, f: k });
 const T = (t) => ({ t });
 export const SOUND = {
-  'short-a': [F('ae')], 'short-e': [F('eh')], 'short-i': [F('ih')], 'short-o': [F('aa')], 'short-u': [T('uh')],
-  sh: [F('sh')], ch: [F('ch')], th: [F('th')], wh: [S('w')], ck: [F('k')], ng: [S('ng')],
-  a_e: [T('A')], i_e: [T('I')], o_e: [T('O')], u_e: [T('U')], ee: [T('E')], ai: [T('A')], oa: [T('O')],
-  oo: [F('oo')], oo2: [F('uu')], ow: [T('ow')], ar: [T('are')], or: [T('or')], er: [T('err')],
-  ph: [F('f')], kn: [S('n'), S('r')], igh: [T('I')], y: [T('E'), T('I')], soft: [F('s'), F('j')], aw: [F('aw')], tion: [T('shun')], le: [S('ul')],
+  'short-a': [F('ae')], 'short-e': [F('eh')], 'short-i': [F('ih')], 'short-o': [F('aa')], 'short-u': [F('uh')],
+  sh: [F('sh')], ch: [F('ch')], th: [F('th')], wh: [F('w')], ck: [F('k')], ng: [F('ng')],
+  a_e: [F('ay')], i_e: [F('eye')], o_e: [F('oh')], u_e: [T('U')], ee: [F('ee')], ai: [F('ay')], oa: [F('oh')],
+  oo: [F('oo')], oo2: [F('uu')], ow: [F('ow')], ar: [T('are')], or: [T('or')], er: [F('er')],
+  ph: [F('f')], kn: [F('n'), F('r')], igh: [F('eye')], y: [F('ee'), F('eye')], soft: [F('s'), F('j')], aw: [F('aw')], tion: [T('shun')], le: [F('l')],
 };
 // 合成聲音的檔名（連不上網路時用）
 export const LOCAL = { ae: 'ae', eh: 'eh', ih: 'ih', aa: 'aa', sh: 'sh', ch: 'ch', th: 'th', w: 'w', k: 'k', ng: 'ng', oo: 'oo', uu: 'uu', f: 'f', n: 'n', r: 'r', s: 's', j: 'j', aw: 'aw', l: 'ul', ee: 'ee', schwa: 'uh' };
