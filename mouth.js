@@ -91,12 +91,40 @@ export const MOUTH = {
   le: { shapes: ['neutral', 'tongueUp'], steps: ['嘴巴放鬆輕輕帶過「ㄜ」。', '舌尖頂住上排牙齒後面。', '尾巴發出像「ㄛ」的輕音，apple 唸起來像「ㄝ剖」。'], tip: 'apple 的 le 不是「樂」，舌尖要頂上去。' },
 };
 
-// 「聽這個音」：只唸這個音本身（不唸例字）。聲音檔是用語音學的共振峰合成的（tools/make_sounds.py），
-// 因為電腦內建的語音只會唸整個字，唸不出單獨的 /æ/、/θ/ 這些音。兩個檔案代表這個規則有兩種音。
-export const SOUND = {
-  'short-a': ['ae'], 'short-e': ['eh'], 'short-i': ['ih'], 'short-o': ['aa'], 'short-u': ['uh'],
-  sh: ['sh'], ch: ['ch'], th: ['th'], wh: ['w'], ck: ['k'], ng: ['ng'],
-  a_e: ['ay'], i_e: ['eye'], o_e: ['oh'], u_e: ['you'], ee: ['ee'], ai: ['ay'], oa: ['oh'],
-  oo: ['oo'], oo2: ['uu'], ow: ['ow'], ar: ['ar'], or: ['or'], er: ['er'],
-  ph: ['f'], kn: ['n', 'r'], igh: ['eye'], y: ['ee', 'eye'], soft: ['s', 'j'], aw: ['aw'], tion: ['shun'], le: ['ul'],
+// 「聽這個音」：只唸這個音本身（每個音兩次），不唸例字。
+// f：真人錄音（維基共享資源上語言學家錄的國際音標發音，GFDL／CC 授權），連不上時改用 sounds/ 裡電腦合成的聲音
+// t：長母音就是字母的名字（A、I、O、U、E），ar、or、er、ow 本身就是英文字，用電腦語音唸最準
+export const IPA = {
+"ae": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c9/Near-open_front_unrounded_vowel.ogg/Near-open_front_unrounded_vowel.ogg.mp3",
+"eh": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/71/Open-mid_front_unrounded_vowel.ogg/Open-mid_front_unrounded_vowel.ogg.mp3",
+"ih": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4c/Near-close_near-front_unrounded_vowel.ogg/Near-close_near-front_unrounded_vowel.ogg.mp3",
+"aa": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e5/Open_back_unrounded_vowel.ogg/Open_back_unrounded_vowel.ogg.mp3",
+"uu": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d5/Near-close_near-back_rounded_vowel.ogg/Near-close_near-back_rounded_vowel.ogg.mp3",
+"oo": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5d/Close_back_rounded_vowel.ogg/Close_back_rounded_vowel.ogg.mp3",
+"aw": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/02/Open-mid_back_rounded_vowel.ogg/Open-mid_back_rounded_vowel.ogg.mp3",
+"ee": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/91/Close_front_unrounded_vowel.ogg/Close_front_unrounded_vowel.ogg.mp3",
+"schwa": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d9/Mid-central_vowel.ogg/Mid-central_vowel.ogg.mp3",
+"sh": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cc/Voiceless_palato-alveolar_sibilant.ogg/Voiceless_palato-alveolar_sibilant.ogg.mp3",
+"ch": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/97/Voiceless_palato-alveolar_affricate.ogg/Voiceless_palato-alveolar_affricate.ogg.mp3",
+"j": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e6/Voiced_palato-alveolar_affricate.ogg/Voiced_palato-alveolar_affricate.ogg.mp3",
+"th": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/80/Voiceless_dental_fricative.ogg/Voiceless_dental_fricative.ogg.mp3",
+"w": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f2/Voiced_labio-velar_approximant.ogg/Voiced_labio-velar_approximant.ogg.mp3",
+"k": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e3/Voiceless_velar_plosive.ogg/Voiceless_velar_plosive.ogg.mp3",
+"ng": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/39/Velar_nasal.ogg/Velar_nasal.ogg.mp3",
+"f": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/33/Voiceless_labiodental_fricative.ogg/Voiceless_labiodental_fricative.ogg.mp3",
+"n": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/29/Alveolar_nasal.ogg/Alveolar_nasal.ogg.mp3",
+"r": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/Alveolar_approximant.ogg/Alveolar_approximant.ogg.mp3",
+"s": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ac/Voiceless_alveolar_sibilant.ogg/Voiceless_alveolar_sibilant.ogg.mp3",
+"l": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d3/Velarized_alveolar_lateral_approximant.ogg/Velarized_alveolar_lateral_approximant.ogg.mp3"
 };
+const F = (k) => ({ f: k });
+const T = (t) => ({ t });
+export const SOUND = {
+  'short-a': [F('ae')], 'short-e': [F('eh')], 'short-i': [F('ih')], 'short-o': [F('aa')], 'short-u': [T('uh')],
+  sh: [F('sh')], ch: [F('ch')], th: [F('th')], wh: [F('w')], ck: [F('k')], ng: [F('ng')],
+  a_e: [T('A')], i_e: [T('I')], o_e: [T('O')], u_e: [T('U')], ee: [T('E')], ai: [T('A')], oa: [T('O')],
+  oo: [F('oo')], oo2: [F('uu')], ow: [T('ow')], ar: [T('are')], or: [T('or')], er: [T('err')],
+  ph: [F('f')], kn: [F('n'), F('r')], igh: [T('I')], y: [T('E'), T('I')], soft: [F('s'), F('j')], aw: [F('aw')], tion: [T('shun')], le: [F('l')],
+};
+// 合成聲音的檔名（連不上網路時用）
+export const LOCAL = { ae: 'ae', eh: 'eh', ih: 'ih', aa: 'aa', sh: 'sh', ch: 'ch', th: 'th', w: 'w', k: 'k', ng: 'ng', oo: 'oo', uu: 'uu', f: 'f', n: 'n', r: 'r', s: 's', j: 'j', aw: 'aw', l: 'ul', ee: 'ee', schwa: 'uh' };

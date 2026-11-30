@@ -660,6 +660,13 @@ export const DIALOGS = [
     ['A', 'What\'s the matter?', '哪裡不舒服？'], ['B', 'I have a sore throat and a runny nose.', '我喉嚨痛，還流鼻水。'], ['A', 'How long have you felt sick?', '你不舒服多久了？'], ['B', 'Since yesterday morning.', '從昨天早上開始。'], ['A', 'You have a cold. Drink more water and get some rest.', '你感冒了。多喝水，好好休息。'], ['B', 'Thank you, doctor.', '謝謝醫生。']] },
 ];
 
+// 對話角色是男生還是女生（依內容：叫媽媽、Ms. Lin、Mr. Wang、名字…）；沒寫的：A 女生、B 男生，兩邊聲音才會不一樣
+const ROLE = {
+  name: 'mf', weather: 'fm', late: 'mf', spell: 'fm', morning: 'fm', chores: 'mf', sick: 'mf', phone: 'fm',
+  party: 'mf', fruit: 'mf', hotel: 'fm', class: 'fm', pet: 'fm',
+};
+export const genderOf = (dialogId, who) => (ROLE[dialogId] || 'fm')[who === 'A' ? 0 : 1];
+
 export const DIALOG_GROUPS = [
   { id: 'friends', name: '認識朋友', icon: '🤝' },
   { id: 'school', name: '學校', icon: '🏫' },

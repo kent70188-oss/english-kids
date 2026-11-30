@@ -417,3 +417,44 @@ select, input { background: var(--card); color: var(--ink); }
   .mouth-pics { justify-content: center; }
   .mouth-pics figure, .mouth-svg { width: 140px; }
 }
+
+/* ---------- 可愛選單圖示 ---------- */
+#rail .ri { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; }
+#rail .ri .ico { width: 34px; height: 34px; display: block; transition: transform .15s; }
+#rail button:hover .ico { transform: scale(1.1) rotate(-4deg); }
+/* 選到的那一頁：淺黃色圓角底，圖示輕輕跳起來（深色底會看不清楚圖示的外框） */
+#rail button[aria-current='page'], #rail .parent-btn[aria-current='page'] { background: #fff1bf; color: var(--ink) !important; box-shadow: inset 0 0 0 2px #ffd166; }
+#rail button[aria-current='page'] .ico { transform: translateY(-2px) scale(1.12); }
+:root[data-theme='dark'] #rail button[aria-current='page'], :root[data-theme='dark'] #rail .parent-btn[aria-current='page'] { background: #3a3115; color: #ffe9a8 !important; box-shadow: inset 0 0 0 2px #8a6d1f; }
+@media (prefers-reduced-motion: reduce) { #rail .ico { transition: none; } }
+
+/* 手機：下面的選單可以左右滑，圖示大一點 */
+@media (max-width: 760px) {
+  #rail { position: relative; gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 22px), transparent 100%); }
+  #rail button, #rail .parent-btn { flex: 0 0 auto; min-width: 78px; padding: 8px 6px 6px; gap: 4px; font-size: 14px !important; font-weight: 700; scroll-snap-align: start; border-radius: 18px; }
+  #rail .ri, #rail .ri .ico { width: 40px; height: 40px; }
+}
+
+/* ---------- 設定頁對齊 ---------- */
+.parent-btn { color: var(--ink) !important; font-size: 17px !important; }
+.form > .seg, .form > .vrow, .form > div > .seg { justify-self: start; }
+.form > .seg { width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.form label { align-self: center; line-height: 1.3; }
+.vrow { width: 100%; max-width: 560px; flex-wrap: nowrap; }
+.vrow select { flex: 1 1 auto; }
+.vrow .btn { flex: none; white-space: nowrap; }
+.btn.sm { font-size: 15px; padding: 8px 14px; }
+.chk { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0; line-height: 1.45; }
+.chk input { margin-top: .3em; width: 18px; height: 18px; flex: none; }
+@media (max-width: 760px) {
+  .form { gap: 8px; }
+  .form label { margin-top: 10px; }
+  /* 手機：選項變成一顆一顆的圓按鈕，換行也整齊 */
+  .seg, .form > .seg { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; background: none; width: auto; }
+  .seg button { border: 2px solid var(--line); background: var(--card); }
+  .seg button[aria-pressed='true'] { border-color: var(--ink); }
+  .vrow { max-width: none; gap: 8px; }
+  .vrow select { min-width: 0; }
+  .vrow .btn { padding: 9px 12px; }
+}

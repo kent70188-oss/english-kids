@@ -1,13 +1,14 @@
 import { wordsOf, lineWeight, envelope, findPauses, alignLines, applyAnchors, wordTimes } from './align.js';
 import { ready } from './bridge.js';
-import { MOUTH, SOUND, mouthSvg, shapeLabel } from './mouth.js';
+import { MOUTH, SOUND, IPA, LOCAL, mouthSvg, shapeLabel } from './mouth.js';
 import { drawPic } from './pics.js';
+import { decorateRail, ICONS } from './icons.js';
 import { EX_ZH } from './ex_zh.js';
 
 // 手機網頁版：沒有電腦程式在背後，「聽故事」、下載、分享這些功能不顯示
 const WEB = !!window.KIDS_WEB;
-import { LETTERS, PHONICS, CATEGORIES, ALL_WORDS, DIALOGS, DIALOG_GROUPS } from './data.js';
-import { speak, stopSpeaking, settings as voice, voiceList, hasEnglishVoice } from './speech.js';
+import { LETTERS, PHONICS, CATEGORIES, ALL_WORDS, DIALOGS, DIALOG_GROUPS, genderOf } from './data.js';
+import { speak, stopSpeaking, settings as voice, voiceList, hasEnglishVoice, autoName } from './speech.js';
 
 let api;
 const state = { page: 'home', settings: {}, progress: { words: {}, letters: {}, phonics: {}, dialogs: {}, days: {} }, quiz: null };
@@ -302,23 +303,40 @@ function highlight(word, id) {
 }
 // 聽這個音：只播這個音（每個音唸兩次），不唸例字
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-function playFile(name) {
+function playUrl(url) {
   return new Promise((ok) => {
-    const a = new Audio(`sounds/${name}.wav`);
-    a.onended = a.onerror = () => ok();
-    a.play().catch(() => ok());
+    const a = new Audio(url);
+    let done = false;
+    const end = (v) => !done && ((done = true), ok(v));
+    a.onended = () => end(true);
+    a.onerror = () => end(false);
+    setTimeout(() => end(a.currentTime > 0), 4000);
+    a.play().catch(() => end(false));
   });
+}
+// 真人錄音優先；電腦版先問程式有沒有存好的檔案；都不行就用合成的聲音
+const ipaLocal = {};
+async function playPart(p) {
+  if (p.t) return speak(p.t, { rate: 0.7 });
+  let url = ipaLocal[p.f];
+  if (!url && !WEB && api.ipaAudio) {
+    try {
+      url = ipaLocal[p.f] = await api.ipaAudio(p.f, IPA[p.f]);
+    } catch {}
+  }
+  if (await playUrl(url || IPA[p.f])) return;
+  if (LOCAL[p.f]) await playUrl(`sounds/${LOCAL[p.f]}.wav`);
 }
 async function playSound(r) {
   const btn = $('[data-sound]');
   if (btn?.classList.contains('playing')) return;
   stopSpeaking();
   btn?.classList.add('playing');
-  for (const [k, f] of (SOUND[r.id] || []).entries()) {
+  for (const [k, part] of (SOUND[r.id] || []).entries()) {
     if (k) await wait(600);
-    await playFile(f);
-    await wait(350);
-    await playFile(f);
+    await playPart(part);
+    await wait(400);
+    await playPart(part);
   }
   btn?.classList.remove('playing');
 }
@@ -327,7 +345,7 @@ function mouthHtml(r) {
   if (!m) return '';
   return `<div class="card mouth"><div class="mouth-pics">${m.shapes.map((k, i) => `${i ? '<span class="mouth-arrow" aria-hidden="true">➜</span>' : ''}<figure>${mouthSvg(k)}<figcaption>${esc(shapeLabel(k))}</figcaption></figure>`).join('')}</div>
     <div class="mouth-text"><h2>👄 嘴型教學</h2><ol>${m.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><p class="mouth-tip">💡 ${esc(m.tip)}</p>
-    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。這是電腦依發音位置合成的聲音，聽起來有點像機器人；想聽在字裡怎麼唸，請按下面的例字。</p><p><button class="btn ghost sm" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button> <button class="btn ghost sm" data-say="${esc(r.words[0].en)}">🔊 正常速度</button></p></div></div>`;
+    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。想聽在字裡怎麼唸，請按下面的例字。<br><span style="font-size:11px">真人發音錄音：維基共享資源（Wikimedia Commons）的國際音標發音檔，GFDL／CC BY-SA 授權，作者見各檔案頁面。</span></p><p><button class="btn ghost sm" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button> <button class="btn ghost sm" data-say="${esc(r.words[0].en)}">🔊 正常速度</button></p></div></div>`;
 }
 function phonicsQuestions(rule) {
   const mine = new Set(rule.words.map((w) => w.en.toLowerCase()));
@@ -591,7 +609,7 @@ function renderTalk() {
       <button class="btn ghost" data-play>▶ 全部播放</button><button class="btn sun" data-shadow>🗣️ 跟著說</button>
       <button class="btn ghost" data-role>🙋 我來當 B</button></div>
     <div class="key">${esc(d.key)}<small>今天的重點句型</small></div>
-    <div class="chat">${d.lines.map(([who, en, zh], k) => `<div class="bubble ${who}" data-k="${k}"><span class="avatar">${who === 'A' ? '🧒' : '👧'}</span>
+    <div class="chat">${d.lines.map(([who, en, zh], k) => `<div class="bubble ${who}" data-k="${k}"><span class="avatar">${genderOf(d.id, who) === 'f' ? '👧' : '👦'}</span>
       <button class="btxt" data-line="${k}"><div class="en">${esc(en)}</div><div class="zh ${showZh ? '' : 'hidden'}">${esc(zh)}</div></button></div>`).join('')}</div>
     <p class="muted" id="talk-tip" style="margin-top:14px">點一句可以聽那一句。「跟著說」每句唸完會停一下，讓你跟著唸；「我來當 B」會跳過 B 的句子，換你說。</p>`;
   seen('dialogs', d.id);
@@ -607,7 +625,7 @@ function renderTalk() {
         await new Promise((r) => setTimeout(r, 1800 + en.length * 120));
         continue;
       }
-      await speak(en, { second: who === 'B' });
+      await speak(en, { gender: genderOf(d.id, who) });
       if (mode === 'shadow') await new Promise((r) => setTimeout(r, 1200 + en.length * 110));
     }
     if (my === run) {
@@ -621,7 +639,7 @@ function renderTalk() {
     if (l) {
       run++;
       const [who, en] = d.lines[+l.dataset.line];
-      return speak(en, { second: who === 'B' });
+      return speak(en, { gender: genderOf(d.id, who) });
     }
     if (e.target.closest('[data-play]')) return playAll('play');
     if (e.target.closest('[data-shadow]')) return playAll('shadow');
@@ -1261,7 +1279,7 @@ function renderParent() {
     </div>`;
   const save = async (patch) => {
     state.settings = await api.saveSettings(patch);
-    Object.assign(voice, { voice: state.settings.voice, voiceB: state.settings.voiceB || '', rate: +state.settings.rate });
+    Object.assign(voice, { voiceF: state.settings.voiceF || '', voiceM: state.settings.voiceM || '', main: state.settings.main || 'f', rate: +state.settings.rate || 0.85 });
     toast('已儲存');
   };
   $('#s-goal').onchange = (e) => save({ goal: +e.target.value });
@@ -1333,12 +1351,13 @@ async function changePin(kind) {
   renderSettings();
   toast(kind === 'off' ? '已關閉家長密碼' : kind === 'set' ? '已開啟家長密碼' : '已更換家長密碼');
 }
-function voiceOptions(cur, autoLabel) {
-  const vs = voiceList();
+function voiceOptions(cur, autoLabel, female) {
+  // 這個性別的聲音排前面，不確定性別的排在後面
+  const vs = voiceList().filter((v) => v.female === female || v.female === null).sort((a, b) => (a.female === null) - (b.female === null));
   const langName = (l) => ({ 'en-US': '美國', 'en-GB': '英國', 'en-AU': '澳洲', 'en-CA': '加拿大', 'en-IE': '愛爾蘭', 'en-IN': '印度', 'en-ZA': '南非', 'en-NZ': '紐西蘭' })[l.replace('_', '-').slice(0, 5)] || l;
   const groups = {};
   for (const v of vs) (groups[langName(v.lang)] ||= []).push(v);
-  return `<option value="">${esc(autoLabel)}</option>` + Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}英文">${list.map((v) => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}${v.female === true ? '（女聲）' : v.female === false ? '（男聲）' : ''}</option>`).join('')}</optgroup>`).join('');
+  return `<option value="">${esc(autoLabel)}</option>` + Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}英文">${list.map((v) => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}${v.female === null ? '（不確定男女）' : ''}</option>`).join('')}</optgroup>`).join('');
 }
 function renderSettings() {
   const voices = voiceList();
@@ -1347,8 +1366,9 @@ function renderSettings() {
     <div class="page-h"><h1>設定</h1></div>
     <div class="card" style="margin-bottom:18px"><h2 class="sec-h" style="margin-top:0">🔊 英文發音</h2>
       <div class="form">
-        <label for="v-a">平常和對話 A 的聲音</label><div class="vrow"><select class="pick" id="v-a">${voiceOptions(state.settings.voice || '', WEB ? '自動選擇（手機上最好的英文聲音）' : '自動選擇（電腦上最好的英文聲音）')}</select><button class="btn ghost sm" data-test="Hello! Nice to meet you.">🔊 試聽</button></div>
-        <label for="v-b">對話 B 的聲音</label><div class="vrow"><select class="pick" id="v-b">${voiceOptions(state.settings.voiceB || '', '自動（挑一個和 A 不同性別的聲音）')}</select><button class="btn ghost sm" data-test-b>🔊 試聽</button></div>
+        <label for="v-f">👧 女生的聲音</label><div class="vrow"><select class="pick" id="v-f">${voiceOptions(state.settings.voiceF || '', `自動（${autoName('f') || '找不到女聲'}）`, true)}</select><button class="btn ghost sm" data-test-g="f">🔊 聽聽看</button></div>
+        <label for="v-m">👦 男生的聲音</label><div class="vrow"><select class="pick" id="v-m">${voiceOptions(state.settings.voiceM || '', `自動（${autoName('m') || '找不到男聲'}）`, false)}</select><button class="btn ghost sm" data-test-g="m">🔊 聽聽看</button></div>
+        <label>唸單字用</label><div class="seg">${[['f', '👧 女生'], ['m', '👦 男生']].map(([k, n]) => `<button data-main="${k}" aria-pressed="${(state.settings.main || 'f') === k}">${n}</button>`).join('')}</div>
         <label>唸的速度</label><div class="seg" style="flex-wrap:wrap">${RATES.map(([r, n]) => `<button data-rate="${r}" aria-pressed="${r === rate}">${n}</button>`).join('')}</div>
         <label>試聽</label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sun sm" data-test="Hello! Nice to meet you.">🔊 Hello! Nice to meet you.</button><button class="btn ghost sm" data-test="apple, banana, elephant">🔊 apple, banana, elephant</button><button class="btn ghost sm" data-test-two>🗣️ 對話的兩種聲音</button></div>
       </div>
@@ -1389,13 +1409,16 @@ function renderSettings() {
   if (!WEB) fillShareInfo();
   const save = async (patch) => {
     state.settings = await api.saveSettings(patch);
-    Object.assign(voice, { voice: state.settings.voice || '', voiceB: state.settings.voiceB || '', rate: +state.settings.rate || 0.85 });
+    Object.assign(voice, { voiceF: state.settings.voiceF || '', voiceM: state.settings.voiceM || '', main: state.settings.main || 'f', rate: +state.settings.rate || 0.85 });
     renderSettings();
   };
-  $('#v-a').onchange = (e) => save({ voice: e.target.value }).then(() => speak('Hello! I am your English teacher.'));
-  $('#v-b').onchange = (e) => save({ voiceB: e.target.value }).then(() => speak("Hi! I'm the other speaker.", { second: true }));
+  $('#v-f').onchange = (e) => save({ voiceF: e.target.value }).then(() => speak("Hi! I'm a girl.", { gender: 'f' }));
+  $('#v-m').onchange = (e) => save({ voiceM: e.target.value }).then(() => speak("Hi! I'm a boy.", { gender: 'm' }));
   main().onclick = async (e) => {
-    if (e.target.closest('[data-test-b]')) return speak("Hi! I'm the other speaker.", { second: true });
+    const tg = e.target.closest('[data-test-g]');
+    if (tg) return speak(tg.dataset.testG === 'm' ? "Hi! I'm a boy." : "Hi! I'm a girl.", { gender: tg.dataset.testG });
+    const mn = e.target.closest('[data-main]');
+    if (mn) return save({ main: mn.dataset.main }).then(() => speak('apple, banana'));
     const r = e.target.closest('[data-rate]');
     if (r) return save({ rate: +r.dataset.rate }).then(() => speak('This is how fast I speak.'));
     const z = e.target.closest('[data-zh]');
@@ -1414,8 +1437,8 @@ function renderSettings() {
     const pn = e.target.closest('[data-pin]');
     if (pn) return changePin(pn.dataset.pin);
     if (e.target.closest('[data-test-two]')) {
-      await speak('Hi! How are you?');
-      return speak("I'm fine, thank you.", { second: true });
+      await speak('Hi! How are you?', { gender: 'f' });
+      return speak("I'm fine, thank you.", { gender: 'm' });
     }
     const cb = e.target.closest('[data-dl]');
     if (cb) {
@@ -1509,8 +1532,9 @@ ready.then(async (a) => {
     state.settings = await api.getSettings();
     state.progress = await api.getProgress();
   } catch {}
-  Object.assign(voice, { voice: state.settings.voice || '', voiceB: state.settings.voiceB || '', rate: +state.settings.rate || 0.85 });
+  Object.assign(voice, { voiceF: state.settings.voiceF || '', voiceM: state.settings.voiceM || '', main: state.settings.main || 'f', rate: +state.settings.rate || 0.85 });
   applyTheme();
+  decorateRail();
   refreshStars();
   go('home');
   // 別人給的分享包：把每一句的時間放進來（已經有的不覆蓋）

@@ -2,7 +2,7 @@
 const KEY_S = 'kids-settings';
 const KEY_P = 'kids-progress';
 const DEFAULT_SETTINGS = {
-  goal: 15, rate: 0.85, showZh: true, voice: '', voiceB: '', parentPin: '', theme: 'light',
+  goal: 15, rate: 0.85, showZh: true, voiceF: '', voiceM: '', main: 'f', parentPin: '', theme: 'light',
   rewards: [{ stars: 30, name: '一張貼紙' }, { stars: 100, name: '多玩 15 分鐘' }, { stars: 300, name: '一個小禮物' }],
   spent: 0, redeemed: [],
 };
