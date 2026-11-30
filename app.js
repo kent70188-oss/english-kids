@@ -1180,7 +1180,7 @@ function parentRewardHtml() {
   return `<div class="two" style="margin-bottom:18px">
     <div class="card"><b>🎁 獎勵設定</b>
       <p class="muted" style="margin:4px 0 10px">孩子集到星星就可以跟您兌換。現在有 <b>${have}</b> 顆（總共得過 ${starsTotal()} 顆，已兌換用掉 ${+state.settings.spent || 0} 顆）。</p>
-      <div class="rw-edit">${list.map((r, i) => `<div class="rw-row"><input class="pin rw-num" type="number" min="1" max="9999" value="${+r.stars || ''}" data-rs="${i}" aria-label="需要幾顆星星"> ⭐ 換 <input class="pin" value="${esc(r.name || '')}" data-rn="${i}" aria-label="獎勵內容" placeholder="例如：去公園玩" class="pin rw-name">
+      <div class="rw-edit">${list.map((r, i) => `<div class="rw-row"><input class="pin rw-num" type="number" min="1" max="9999" value="${+r.stars || ''}" data-rs="${i}" aria-label="需要幾顆星星"><span class="rw-x">⭐ 換</span><input class="pin rw-name" value="${esc(r.name || '')}" data-rn="${i}" aria-label="獎勵內容" placeholder="例如：去公園玩">
         <button class="btn sm" data-redeem="${i}" ${have >= +r.stars && r.name ? '' : 'disabled'}>兌換</button><button class="btn ghost sm" data-rdel="${i}" aria-label="刪除">✕</button></div>`).join('')}</div>
       <p style="display:flex;gap:10px;margin:10px 0 0"><button class="btn ghost sm" data-radd>＋ 新增獎勵</button><button class="btn sm" data-rsave>儲存獎勵</button></p>
       ${log.length ? `<p class="muted" style="font-size:13px;margin:10px 0 0">最近兌換：${log.map((x) => `${esc(x.date)} ${esc(x.name)}（${x.stars} 顆）`).join('、')}</p>` : ''}

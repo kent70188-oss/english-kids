@@ -498,3 +498,19 @@ select, input { background: var(--card); color: var(--ink); }
   .toast { bottom: calc(130px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { #rail, #nav-fab { transition: none !important; } }
+
+/* 手機版排版整理 */
+@media (max-width: 760px) {
+  .page-h { align-items: center; }
+  .page-h p { flex-basis: 100%; }
+  .page-h p + .spacer { display: none; }
+  .page-h .btn { white-space: nowrap; }
+  .rw-row { display: grid; grid-template-columns: 62px auto minmax(0, 1fr) auto; gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+  .rw-row .rw-name { grid-column: 3 / 5; }
+  .rw-row [data-redeem] { grid-row: 2; grid-column: 3; justify-self: end; }
+  .rw-row [data-rdel] { grid-row: 2; grid-column: 4; }
+  .rw-row .pin { width: 100%; font-size: 16px; padding: 8px; }
+  .rw-x { white-space: nowrap; font-weight: 700; }
+  .rw-row .btn { padding: 8px 10px; }
+  .form .pin { width: 100%; }
+}
