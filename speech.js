@@ -10,7 +10,12 @@ const genderOf = (v) => (FEMALE_RE.test(short(v.name)) ? 'f' : MALE_RE.test(shor
 let voices = [];
 function refresh() {
   try {
-    voices = speechSynthesis.getVoices().filter((v) => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(v.name));
+    // 特效聲音：名字是英文時看名字；iPhone 設成中文時名字可能是中文（泡泡、超級巨星…），所以也看系統代號：
+    // 舊式特效聲音的代號是 com.apple.speech.synthesis.voice.*，Eloquence（Eddy、Flo、Grandpa…）是很舊的機器聲 com.apple.eloquence.*
+    const fx = (v) => NOVELTY.test(v.name) || /speech\.synthesis\.voice|eloquence|novelty/i.test(v.voiceURI || '') || /泡泡|鈴|風琴|大提琴|低語|悄悄|超級巨星|壞消息|好消息|小丑|機器人/.test(v.name);
+    const all = speechSynthesis.getVoices().filter((v) => /^en([-_]|$)/i.test(v.lang));
+    voices = all.filter((v) => !fx(v));
+    if (!voices.length) voices = all; // 萬一只剩這些，總比沒有聲音好
   } catch {
     voices = [];
   }
