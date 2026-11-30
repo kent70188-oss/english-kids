@@ -354,7 +354,7 @@ async function playSound(r) {
   for (const [k, part] of (SOUND[r.id] || []).entries()) {
     if (k) await wait(600);
     await playPart(part);
-    await wait(400);
+    await wait(/\/(k|j|ch)\.wav$/.test(part.url || '') ? 900 : 500); // 很短的音，兩次之間隔久一點，才不會「噠噠」連在一起
     await playPart(part);
   }
   btn?.classList.remove('playing');
