@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#18324a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>英文小學堂</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="英文小學堂" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+</head>
+<body>
+  <nav id="rail" aria-label="主選單">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">Aa</span><span>英文小學堂</span></div>
+    <button data-page="home"><span class="ri" aria-hidden="true">🏠</span>首頁</button>
+    <button data-page="letters"><span class="ri" aria-hidden="true">🔤</span>字母</button>
+    <button data-page="phonics"><span class="ri" aria-hidden="true">🗣️</span>自然發音</button>
+    <button data-page="words"><span class="ri" aria-hidden="true">🃏</span>單字</button>
+    <button data-page="talk"><span class="ri" aria-hidden="true">💬</span>對話</button>
+    <button data-page="quiz"><span class="ri" aria-hidden="true">📝</span>測驗</button>
+    <div class="rail-foot">
+      <div class="stars" id="star-count" title="學會的星星">⭐ 0</div>
+      <button data-page="settings" class="parent-btn"><span class="ri" aria-hidden="true">⚙️</span>設定</button>
+      <button data-page="parent" class="parent-btn"><span class="ri" aria-hidden="true">🔒</span>家長</button>
+    </div>
+  </nav>
+  <main id="main" tabindex="-1"></main>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script>window.KIDS_WEB = true;</script>
+  <script type="module" src="app.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
