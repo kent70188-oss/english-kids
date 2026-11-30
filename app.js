@@ -343,8 +343,8 @@ function playUrl(url) {
 // 真人錄音已經放在軟體裡（sounds/ipa/），不用網路；萬一打不開，改用電腦合成的聲音
 async function playPart(p) {
   if (p.t) return speak(p.t, { rate: 0.7 });
-  if (await playUrl(`sounds/ipa/${p.f}.mp3`)) return;
-  if (LOCAL[p.f]) await playUrl(`sounds/${LOCAL[p.f]}.wav`);
+  if (await playUrl(p.url)) return;
+  if (p.f && LOCAL[p.f]) await playUrl(`sounds/${LOCAL[p.f]}.wav`);
 }
 async function playSound(r) {
   const btn = $('[data-sound]');

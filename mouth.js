@@ -117,14 +117,18 @@ export const IPA = {
 "s": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ac/Voiceless_alveolar_sibilant.ogg/Voiceless_alveolar_sibilant.ogg.mp3",
 "l": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d3/Velarized_alveolar_lateral_approximant.ogg/Velarized_alveolar_lateral_approximant.ogg.mp3"
 };
-const F = (k) => ({ f: k });
+// F：真人錄音（sh、s、th、ch、j、k 是用 tools/trim_ipa.py 剪掉後面母音的 .wav，只留子音本身）
+// S：電腦合成的持續音（n、ng、r、w、l 在真人錄音裡和母音黏在一起剪不開，用合成的「nnn」「rrr」才不會多一個「a」）
+const CUT = new Set(['sh', 's', 'th', 'ch', 'j', 'k']);
+const F = (k) => ({ url: `sounds/ipa/${k}.${CUT.has(k) ? 'wav' : 'mp3'}`, f: k });
+const S = (k) => ({ url: `sounds/${k}.wav` });
 const T = (t) => ({ t });
 export const SOUND = {
   'short-a': [F('ae')], 'short-e': [F('eh')], 'short-i': [F('ih')], 'short-o': [F('aa')], 'short-u': [T('uh')],
-  sh: [F('sh')], ch: [F('ch')], th: [F('th')], wh: [F('w')], ck: [F('k')], ng: [F('ng')],
+  sh: [F('sh')], ch: [F('ch')], th: [F('th')], wh: [S('w')], ck: [F('k')], ng: [S('ng')],
   a_e: [T('A')], i_e: [T('I')], o_e: [T('O')], u_e: [T('U')], ee: [T('E')], ai: [T('A')], oa: [T('O')],
   oo: [F('oo')], oo2: [F('uu')], ow: [T('ow')], ar: [T('are')], or: [T('or')], er: [T('err')],
-  ph: [F('f')], kn: [F('n'), F('r')], igh: [T('I')], y: [T('E'), T('I')], soft: [F('s'), F('j')], aw: [F('aw')], tion: [T('shun')], le: [F('l')],
+  ph: [F('f')], kn: [S('n'), S('r')], igh: [T('I')], y: [T('E'), T('I')], soft: [F('s'), F('j')], aw: [F('aw')], tion: [T('shun')], le: [S('ul')],
 };
 // 合成聲音的檔名（連不上網路時用）
 export const LOCAL = { ae: 'ae', eh: 'eh', ih: 'ih', aa: 'aa', sh: 'sh', ch: 'ch', th: 'th', w: 'w', k: 'k', ng: 'ng', oo: 'oo', uu: 'uu', f: 'f', n: 'n', r: 'r', s: 's', j: 'j', aw: 'aw', l: 'ul', ee: 'ee', schwa: 'uh' };
