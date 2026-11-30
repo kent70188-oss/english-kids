@@ -483,3 +483,18 @@ select, input { background: var(--card); color: var(--ink); }
 }
 @keyframes hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px) scale(1.08); } 100% { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { #rail button[aria-current='page'] .ri { animation: none; } }
+
+/* ---------- 手機：會自動藏起來的選單 ---------- */
+#nav-fab { display: none; }
+@media (max-width: 760px) {
+  #rail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; transition: transform .28s ease, opacity .28s; box-shadow: 0 -6px 20px rgba(24, 50, 74, .1); background: var(--card); }
+  #main { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body.nav-hidden #rail { transform: translateY(110%); opacity: 0; pointer-events: none; }
+  #nav-fab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 49;
+    width: 66px; height: 66px; border-radius: 50%; border: 3px solid #18324a; background: #ffd166; color: #18324a; font: 700 13px/1.1 inherit; box-shadow: 0 6px 16px rgba(24, 50, 74, .25);
+    transform: scale(0); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  #nav-fab span { font-size: 24px; line-height: 1; }
+  body.nav-hidden #nav-fab { transform: scale(1); }
+  .toast { bottom: calc(130px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { #rail, #nav-fab { transition: none !important; } }

@@ -110,7 +110,24 @@ setInterval(() => {
 
 // ---------- 換頁 ----------
 const PAGES = { home: renderHome, letters: renderLetters, phonics: renderPhonics, words: renderWords, talk: renderTalk, listen: renderListen, quiz: renderQuizHub, parent: renderParent, settings: renderSettings };
+// ---------- 手機：下面的選單往下捲時自動藏起來，往上捲或按「選單」就出來 ----------
+const narrow = window.matchMedia?.('(max-width: 760px)');
+function showNav(show) {
+  document.body.classList.toggle('nav-hidden', !show && !!narrow?.matches);
+}
+let lastY = 0;
+let navTimer;
+function onMainScroll() {
+  const y = main().scrollTop;
+  const bottom = main().scrollHeight - main().clientHeight - y < 4;
+  if (y > lastY + 6 && y > 60) showNav(false);
+  else if (y < lastY - 6 || y < 20) showNav(true);
+  lastY = y;
+  clearTimeout(navTimer);
+  if (bottom) navTimer = setTimeout(() => showNav(true), 700); // 捲到最下面停一下，選單回來
+}
 function go(page, opts = {}) {
+  showNav(true);
   stopSpeaking();
   state.page = page;
   state.quiz = null;
@@ -1537,6 +1554,8 @@ ready.then(async (a) => {
   Object.assign(voice, { voiceF: state.settings.voiceF || '', voiceM: state.settings.voiceM || '', main: state.settings.main || 'f', rate: +state.settings.rate || 0.85 });
   applyTheme();
   decorateRail();
+  main().addEventListener('scroll', onMainScroll, { passive: true });
+  $('#nav-fab').onclick = () => showNav(true);
   refreshStars();
   go('home');
   // 別人給的分享包：把每一句的時間放進來（已經有的不覆蓋）
