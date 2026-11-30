@@ -25,7 +25,10 @@ const shuffle = (a) => {
 };
 const sample = (a, n) => shuffle(a).slice(0, n);
 const wid = (w) => `${w.cat}/${w.en}`;
-const today = () => new Date().toISOString().slice(0, 10);
+// 用本地日期（台灣早上 8 點前用 toISOString 會變成前一天）
+const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => localDate();
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return localDate(d); };
 const main = () => $('#main');
 
 // 畫面裡的確認視窗（手機網頁版不能用瀏覽器的 confirm）
@@ -74,13 +77,14 @@ function rewards() {
   return (state.settings.rewards || []).filter((r) => r && +r.stars > 0 && r.name).sort((a, b) => a.stars - b.stars);
 }
 function refreshStars() {
-  $('#star-count').textContent = `⭐ ${starsLeft()}`;
+  $('#star-count').textContent = `${kids().length > 1 ? curKid().icon + ' ' : ''}⭐ ${starsLeft()}`;
 }
 async function answer(kind, key, ok) {
   // 畫面先更新，背景再存檔
   const it = (state.progress[kind][key] ||= { m: 0, ok: 0, bad: 0 });
   if (ok) (it.ok++, (it.m = Math.min(3, it.m + 1)));
   else (it.bad++, (it.m = Math.max(0, it.m - 1)));
+  if (kind === 'words') srsAnswer(key, ok);
   const d = (state.progress.days[today()] ||= { secs: 0, ok: 0, all: 0 });
   d.all++;
   if (ok) d.ok++;
@@ -92,6 +96,7 @@ async function answer(kind, key, ok) {
 function seen(kind, key) {
   const it = (state.progress[kind][key] ||= { m: 0, ok: 0, bad: 0 });
   it.seen = (it.seen || 0) + 1;
+  if (kind === 'words') srsAdd(key);
   api.markSeen(kind, key).catch(() => {});
 }
 const dots = (m) => '★'.repeat(m) + '☆'.repeat(3 - m);
@@ -139,7 +144,7 @@ function go(page, opts = {}) {
 }
 $('#rail').addEventListener('click', (e) => {
   const b = e.target.closest('[data-page]');
-  if (b) go(b.dataset.page);
+  if (b) (dailyTask = null), go(b.dataset.page);
 });
 
 // ---------- 獎勵（首頁顯示給小朋友看） ----------
@@ -153,6 +158,130 @@ function rewardHtml() {
   return `<div class="card reward"><div class="rw-l"><span class="rw-ic">🎁</span><div><b>${ready.length ? `可以找爸爸媽媽換「${esc(ready.at(-1).name)}」了！` : `再 ${next.stars - have} 顆星星，就可以換「${esc(next.name)}」`}</b>
       <p class="muted" style="margin:2px 0 0">這週得到 ${starsWeek()} 顆星星：${lv[1]} ${lv[2]}</p></div></div>
     <div class="rw-list">${list.map((r) => `<div class="rw ${have >= r.stars ? 'ok' : ''}"><span>${have >= r.stars ? '✅' : '⭐'} ${r.stars}</span><div class="bar"><i style="width:${Math.min(100, (have / r.stars) * 100)}%"></i></div><span class="rw-n">${esc(r.name)}</span></div>`).join('')}</div></div>`;
+}
+
+// ---------- 遺忘曲線（艾賓浩斯）：學過的字在第 1、2、4、7、15、30 天回來複習 ----------
+const GAPS = [1, 2, 4, 7, 15, 30];
+const MAX_REVIEW = 8;
+const srsOf = () => (state.settings.srs ||= {});
+function persistDaily() {
+  const { srs, daily, dailyLog } = state.settings;
+  api.saveSettings({ srs, daily, dailyLog }).catch(() => {});
+}
+function srsAdd(key) {
+  const s = srsOf();
+  if (!s[key]) (s[key] = [0, addDays(GAPS[0])]), persistDaily();
+}
+function srsAnswer(key, ok) {
+  const s = srsOf();
+  const it = s[key];
+  if (!it || !ok) return (s[key] = [0, addDays(GAPS[0])]), persistDaily(); // 答錯：明天重新開始
+  if (it[1] > today()) return; // 還沒到複習的日子，不用改
+  const lv = it[0] + 1;
+  s[key] = [lv, addDays(lv < GAPS.length ? GAPS[lv] : 60)];
+  persistDaily();
+}
+const dueWords = (day = today()) => ALL_WORDS.filter((w) => { const it = srsOf()[wid(w)]; return it && it[1] <= day; }).sort((a, b) => (srsOf()[wid(a)][1] < srsOf()[wid(b)][1] ? -1 : 1));
+
+// ---------- 今天的練習（每天 4 件事） ----------
+let dailyTask = null; // 從「今天的練習」開始的活動，做完就打勾
+function daily() {
+  let d = state.settings.daily;
+  if (!d || d.date !== today()) {
+    // 份量照國小生：每天 2～3 件事、大約 10 分鐘。複習最多 8 個字；要複習的多，新單字就少一點
+    const reviewN = Math.min(MAX_REVIEW, dueWords().length);
+    const rule = PHONICS.find((p) => mOf('phonics', p.id) < 3) || sample(PHONICS, 1)[0];
+    const dlg = DIALOGS.find((x) => !state.progress.dialogs[x.id]) || sample(DIALOGS, 1)[0];
+    const third = Math.floor(Date.now() / 86400000) % 2 ? 'phonics' : 'talk'; // 自然發音、對話一天輪一個
+    d = state.settings.daily = { date: today(), reviewN, words: newWords(reviewN > 4 ? 3 : 5).map(wid), rule: rule.id, dialog: dlg.id, third, done: [] };
+    persistDaily();
+  }
+  return d;
+}
+function dailyTasks() {
+  const d = daily();
+  const rule = PHONICS.find((p) => p.id === d.rule) || PHONICS[0];
+  const dlg = DIALOGS.find((x) => x.id === d.dialog) || DIALOGS[0];
+  const done = (id) => d.done.includes(id);
+  const third = d.third || 'phonics';
+  return [
+    d.reviewN && { id: 'review', ic: '🔁', title: `複習 ${d.reviewN} 個學過的字`, sub: '到了該複習的日子，考考看還記不記得', done: done('review') },
+    { id: 'words', ic: '🆕', title: `認識 ${d.words.length || 5} 個新單字`, sub: '看圖卡、聽發音，再做小測驗', done: done('words') },
+    third === 'phonics'
+      ? { id: 'phonics', ic: '🗣️', title: `自然發音：${rule.title}`, sub: '聽這個音、看嘴型，再做聽音選字', done: done('phonics') }
+      : { id: 'talk', ic: '💬', title: `對話：${dlg.title}`, sub: '按「全部播放」或「跟著說」', done: done('talk') },
+  ].filter(Boolean);
+}
+function streak() {
+  const log = state.settings.dailyLog || {};
+  let n = 0;
+  for (let k = log[today()] ? 0 : 1; log[addDays(-k)]; k++) n++;
+  return n;
+}
+function markDone(id) {
+  const d = daily();
+  if (!d.done.includes(id)) d.done.push(id);
+  const all = dailyTasks().every((t) => t.done);
+  if (all && !(state.settings.dailyLog ||= {})[today()]) {
+    state.settings.dailyLog[today()] = 1;
+    setTimeout(() => toast(`🎉 今天的練習全部完成了！已經連續 ${streak()} 天`), 600);
+  }
+  persistDaily();
+}
+function startDaily(id) {
+  const d = daily();
+  dailyTask = id;
+  const back = () => go('home');
+  if (id === 'review') {
+    const due = dueWords();
+    if (!due.length) return markDone('review'), (dailyTask = null), go('home'), toast('今天的字都複習過了');
+    return startQuiz(wordQuestions(due.slice(0, d.reviewN || MAX_REVIEW)), 'words', back);
+  }
+  if (id === 'words') {
+    const ws = d.words.map((k) => ALL_WORDS.find((w) => wid(w) === k)).filter(Boolean);
+    return openFlash(ws.length ? ws : newWords(5), '今天的新單字', back);
+  }
+  if (id === 'phonics') return go('phonics', { sub: d.rule });
+  if (id === 'talk') return go('talk', { sub: d.dialog });
+}
+function dailyHtml() {
+  const ts = dailyTasks();
+  const n = ts.filter((t) => t.done).length;
+  const st = streak();
+  const tomorrow = dueWords(addDays(1)).length;
+  return `<div class="card daily">
+    <div class="daily-h"><b>📅 今天的練習</b><span class="daily-n">${n === ts.length ? '全部完成 🎉' : `完成 ${n}／${ts.length}`}</span></div>
+    ${st ? `<p class="daily-streak">🔥 已經連續 ${st} 天完成練習</p>` : ''}
+    <div class="bar daily-bar"><i style="width:${(n / ts.length) * 100}%"></i></div>
+    <div class="daily-list">${ts.map((t) => `<button class="dtask ${t.done ? 'done' : ''}" data-daily="${t.id}"><span class="dt-ic">${t.done ? '✅' : t.ic}</span><span class="dt-t"><b>${esc(t.title)}</b><span class="muted">${esc(t.sub)}</span></span><span class="dt-go">${t.done ? '再練一次' : '開始 ▶'}</span></button>`).join('')}</div>
+    <p class="muted daily-note">每天只要做完這幾件事，大約 10 分鐘。學過的字會照「遺忘曲線」在第 1、2、4、7、15、30 天回來複習，一天最多 ${MAX_REVIEW} 個；答錯的字明天再練一次。${tomorrow ? `明天要複習 ${Math.min(MAX_REVIEW, tomorrow)} 個字。` : ''}</p>
+  </div>`;
+}
+
+// ---------- 好幾個小朋友 ----------
+const KID_ICONS = ['🐻', '🐰', '🐱', '🐶', '🦊', '🐼', '🐯', '🦄', '🐸', '🐧', '🐨', '🐵'];
+const kids = () => state.settings.kids || [{ id: 'k1', name: '小朋友', icon: '🐻' }];
+const curKid = () => kids().find((k) => k.id === state.settings.kid) || kids()[0];
+async function switchKid(id) {
+  dailyTask = null;
+  state.settings = await api.saveSettings({ kid: id });
+  state.progress = await api.getProgress();
+  refreshStars();
+  const k = curKid();
+  toast(`現在是 ${k.icon} ${k.name} 在練習`);
+}
+function pickKid() {
+  const d = document.createElement('div');
+  d.className = 'modal';
+  d.innerHTML = `<div class="modal-box card kid-pick" role="dialog" aria-modal="true"><h2>誰要練習？</h2>
+    <div class="kid-list">${kids().map((k) => `<button class="kid-btn ${k.id === curKid().id ? 'on' : ''}" data-kid="${k.id}"><span>${k.icon}</span><b>${esc(k.name)}</b></button>`).join('')}</div>
+    <p class="muted" style="font-size:13px">要新增或改名字，請到「家長」專區。</p><p class="modal-btns"><button class="btn ghost" data-no>關閉</button></p></div>`;
+  d.onclick = async (e) => {
+    const b = e.target.closest('[data-kid]');
+    if (b) return d.remove(), await switchKid(b.dataset.kid), go('home');
+    if (e.target.closest('[data-no]') || e.target === d) d.remove();
+  };
+  document.body.append(d);
 }
 
 // ---------- 首頁 ----------
@@ -180,14 +309,14 @@ function renderHome() {
   const rev = reviewWords();
   main().innerHTML = `<i id="home-view" hidden></i>
     <div class="hello">
-      <div class="card"><h1 class="en">${hi}</h1><p class="muted">今天也來學一點英文吧！點圖卡可以聽發音，答對會得到星星 ⭐</p>
+      <div class="card">${kids().length > 1 ? `<button class="kid-chip" data-kids>${curKid().icon} ${esc(curKid().name)}<span>換人</span></button>` : ''}<h1 class="en">${hi}</h1><p class="muted">今天也來學一點英文吧！點圖卡可以聽發音，答對會得到星星 ⭐</p>
         <p style="margin:10px 0 0">已經學會 <b>${learned}</b> 個單字（共 ${ALL_WORDS.length} 個），現在有 <b>${starsLeft()}</b> 顆星星。</p></div>
       <div class="card goal"><div class="ring" style="--p:${pct}"><span>${t.mins}<small>／${goal} 分鐘</small></span></div>
         <div><b style="font-size:20px">${pct >= 100 ? '今天的目標完成了！🎉' : '今天的練習時間'}</b><p class="muted" style="margin:4px 0 0">今天答對 ${t.ok} 題，共作答 ${t.all} 題</p></div></div>
     </div>
+    ${dailyHtml()}
     ${rewardHtml()}
     <div class="quick">
-      <button data-go="new"><span class="qi">🆕</span><b>今天的 5 個新單字</b><span class="muted">看圖卡、聽發音，再做小測驗</span></button>
       <button data-go="review" ${rev.length ? '' : 'disabled'}><span class="qi">🔁</span><b>複習錯過的字</b><span class="muted">${rev.length ? `有 ${rev.length} 個字要再練習` : '目前沒有錯的字，好棒！'}</span></button>
       <button data-go="letters"><span class="qi">🔤</span><b>字母和發音</b><span class="muted">A 到 Z，聽聽看每個字母怎麼唸</span></button>
       <button data-go="talk"><span class="qi">💬</span><b>跟著說說看</b><span class="muted">生活對話，一句一句跟著唸</span></button>
@@ -196,6 +325,9 @@ function renderHome() {
     </div>
     ${hasEnglishVoice() ? '' : `<p class="notice" style="margin-top:18px">${WEB ? '這支手機好像沒有英文語音，發音可能會不準。請家長到手機的「設定 → 一般（或系統）→ 語言 → 文字轉語音」加入英文語音。' : '這台電腦好像沒有英文語音，發音可能會不準。請家長到 Windows「設定 → 時間與語言 → 語音」加入英文（美國）語音。'}</p>`}`;
   main().onclick = (e) => {
+    const t = e.target.closest('[data-daily]');
+    if (t) return startDaily(t.dataset.daily);
+    if (e.target.closest('[data-kids]')) return pickKid();
     const b = e.target.closest('[data-go]');
     if (!b) return;
     const g = b.dataset.go;
@@ -285,8 +417,8 @@ function renderPhonics() {
   }
   main().innerHTML = `
     <div class="page-h"><button class="btn ghost sm" data-back>← 所有規則</button></div>
-    <div class="rule-head"><span class="s">${esc(r.sound)}</span><div><h1 style="margin:0">${esc(r.title)}</h1><p class="muted" style="margin:0">${esc(r.tip)}</p></div><span class="spacer"></span>
-      <button class="btn" data-sound>🔊 聽這個音</button><button class="btn ghost" data-all>🔊 全部唸一次</button><button class="btn sun" data-quiz>🎧 聽音選字</button></div>
+    <div class="rule-head"><span class="s">${esc(r.sound)}</span><div><h1 style="margin:0">${esc(r.title)}</h1><p class="muted" style="margin:0">${esc(r.tip)}</p></div></div>
+    <div class="rule-btns"><button class="btn big-sound" data-sound>🔊 聽這個音</button><button class="btn ghost" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button><button class="btn ghost" data-say="${esc(r.words[0].en)}">🔊 正常唸 ${esc(r.words[0].en)}</button><button class="btn ghost" data-all>📢 全部唸一次</button><button class="btn sun" data-quiz>🎧 聽音選字</button></div>
     ${mouthHtml(r)}
     <div class="word-grid">${r.words.map((w) => `<button class="pic-card" data-say="${esc(w.en)}"><span class="pic">${P(w.pic, w.zh)}</span><span class="w">${highlight(w.en, r.id)}</span><span class="z">${esc(w.zh)}</span></button>`).join('')}</div>`;
   seen('phonics', r.id);
@@ -364,7 +496,7 @@ function mouthHtml(r) {
   if (!m) return '';
   return `<div class="card mouth"><div class="mouth-pics">${m.shapes.map((k, i) => `${i ? '<span class="mouth-arrow" aria-hidden="true">➜</span>' : ''}<figure>${mouthSvg(k)}<figcaption>${esc(shapeLabel(k))}</figcaption></figure>`).join('')}</div>
     <div class="mouth-text"><h2>👄 嘴型教學</h2><ol>${m.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><p class="mouth-tip">💡 ${esc(m.tip)}</p>
-    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。想聽在字裡怎麼唸，請按下面的例字。<br><span style="font-size:11px">真人發音錄音：母音與 j、k、n、ng、r、l、w 取自 Philip Neal Whitman（The Ohio State University 英語發音教學表，CC BY-NC）；sh、s、th、ch、f 取自維基共享資源（GFDL／CC BY-SA）。本軟體剪出其中的單音，僅供非商業使用。</span></p><p><button class="btn ghost sm" data-slow="${esc(r.words[0].en)}">🐢 慢慢唸 ${esc(r.words[0].en)}</button> <button class="btn ghost sm" data-say="${esc(r.words[0].en)}">🔊 正常速度</button></p></div></div>`;
+    <p class="muted" style="font-size:13px;margin:0 0 8px">按上面的「🔊 聽這個音」，會把${(SOUND[r.id] || []).length > 1 ? '這兩種音各' : '這個音'}唸兩次。想聽在字裡怎麼唸，請按下面的例字。<br><span style="font-size:11px">真人發音錄音：母音與 j、k、n、ng、r、l、w 取自 Philip Neal Whitman（The Ohio State University 英語發音教學表，CC BY-NC）；sh、s、th、ch、f 取自維基共享資源（GFDL／CC BY-SA）。本軟體剪出其中的單音，僅供非商業使用。</span></p></div></div>`;
 }
 function phonicsQuestions(rule) {
   const mine = new Set(rule.words.map((w) => w.en.toLowerCase()));
@@ -587,6 +719,7 @@ function finish(q, ok, right) {
 }
 function drawResult() {
   const z = state.quiz;
+  if (dailyTask && ((dailyTask === 'phonics' && z.kind === 'phonics') || (['words', 'review'].includes(dailyTask) && z.kind === 'words'))) markDone(dailyTask), (dailyTask = null);
   const pct = z.ok / z.qs.length;
   const stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : pct > 0 ? 1 : 0;
   main().innerHTML = `<div class="quiz"><div class="card result"><div class="big">${'⭐'.repeat(stars) || '💪'}</div>
@@ -635,6 +768,7 @@ function renderTalk() {
   let run = 0;
   const playAll = async (mode) => {
     const my = ++run;
+    if (dailyTask === 'talk' && state.settings.daily?.dialog === d.id) markDone('talk'), (dailyTask = null);
     for (const [k, [who, en]] of d.lines.entries()) {
       if (my !== run) return;
       $$('.bubble').forEach((b) => b.classList.toggle('now', +b.dataset.k === k));
@@ -1259,7 +1393,7 @@ function renderParent() {
   const goal = state.settings.goal || 15;
   const days = [...Array(7)].map((_, k) => {
     const d = new Date(Date.now() - (6 - k) * 86400000);
-    const key = d.toISOString().slice(0, 10);
+    const key = localDate(d);
     return { key, label: k === 6 ? '今天' : `${d.getMonth() + 1}/${d.getDate()}`, mins: Math.floor((p.days[key]?.secs || 0) / 60), ok: p.days[key]?.ok || 0, all: p.days[key]?.all || 0 };
   });
   const maxM = Math.max(goal, ...days.map((d) => d.mins));
@@ -1271,6 +1405,7 @@ function renderParent() {
   const miss = ALL_WORDS.map((w) => ({ w, it: p.words[wid(w)] })).filter((x) => x.it?.bad).sort((a, b) => b.it.bad - a.it.bad || a.it.m - b.it.m).slice(0, 10);
   main().innerHTML = `
     <div class="page-h"><h1>家長專區</h1><p>孩子的學習紀錄（只存在這${WEB ? '支手機' : '台電腦'}）</p></div>
+    ${kidsHtml()}
     <div class="stats">
       <div class="card stat"><b>${days[6].mins}<small style="font-size:16px"> 分</small></b><span>今天練習（目標 ${goal} 分鐘）</span></div>
       <div class="card stat"><b>${learned}</b><span>學會的單字（共 ${ALL_WORDS.length} 個，看過 ${tried} 個）</span></div>
@@ -1304,13 +1439,56 @@ function renderParent() {
   $('#s-goal').onchange = (e) => save({ goal: +e.target.value });
   main().onclick = async (e) => {
     if (e.target.closest('[data-radd], [data-rdel], [data-rsave], [data-redeem]')) return onParentReward(e);
-    if (e.target.closest('[data-reset]') && (await askConfirm('確定要清除所有學習紀錄（星星、練習時間、錯的字）嗎？清除後不能復原。', '清除'))) {
+    if (e.target.closest('[data-kview], [data-kadd], [data-kdel], [data-ksave], [data-kicon]')) return onKids(e);
+    if (e.target.closest('[data-reset]') && (await askConfirm(`確定要清除 ${curKid().icon} ${curKid().name} 的所有學習紀錄（星星、練習時間、錯的字、複習排程）嗎？清除後不能復原。`, '清除'))) {
       state.progress = await api.resetProgress();
-      state.settings = await api.saveSettings({ spent: 0 });
+      state.settings = await api.saveSettings({ spent: 0, redeemed: [], srs: {}, daily: null, dailyLog: {} });
       refreshStars();
       renderParent();
     }
   };
+}
+function kidsHtml() {
+  const ks = kids();
+  return `<div class="card kids-card" style="margin-bottom:18px"><b>👨‍👩‍👧 小朋友</b>
+    <p class="muted" style="margin:4px 0 10px">每個小朋友有自己的星星、學習紀錄和每日練習。下面的紀錄是 <b>${curKid().icon} ${esc(curKid().name)}</b> 的，點名字可以看別人的。</p>
+    ${ks.length > 1 ? `<div class="seg" style="flex-wrap:wrap;margin-bottom:12px">${ks.map((k) => `<button data-kview="${k.id}" aria-pressed="${k.id === curKid().id}">${k.icon} ${esc(k.name)}</button>`).join('')}</div>` : ''}
+    <div class="kid-edit">${ks.map((k, i) => `<div class="kid-row"><button class="kid-ic" data-kicon="${i}" aria-label="換圖案">${k.icon}</button><input class="pin" data-kname="${i}" value="${esc(k.name)}" maxlength="10" aria-label="名字">${k.id === 'k1' ? '' : `<button class="btn ghost sm" data-kdel="${k.id}" aria-label="刪除">✕</button>`}</div>`).join('')}</div>
+    <p style="display:flex;gap:10px;margin:10px 0 0;flex-wrap:wrap">${ks.length < 6 ? '<button class="btn ghost sm" data-kadd>＋ 新增小朋友</button>' : ''}<button class="btn sm" data-ksave>儲存名字</button></p>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">點圖案可以換動物。小朋友在首頁按自己的名字就能換人。</p></div>`;
+}
+async function onKids(e) {
+  const ks = kids().map((k, i) => ({ ...k, name: ($(`[data-kname="${i}"]`)?.value || k.name).trim().slice(0, 10) || k.name }));
+  const v = e.target.closest('[data-kview]');
+  if (v) return switchKid(v.dataset.kview).then(renderParent);
+  const ic = e.target.closest('[data-kicon]');
+  if (ic) {
+    const k = ks[+ic.dataset.kicon];
+    k.icon = KID_ICONS[(KID_ICONS.indexOf(k.icon) + 1) % KID_ICONS.length];
+    state.settings = await api.saveSettings({ kids: ks });
+    return refreshStars(), renderParent();
+  }
+  if (e.target.closest('[data-kadd]')) {
+    const used = new Set(ks.map((k) => k.icon));
+    ks.push({ id: 'k' + Date.now().toString(36), name: `小朋友 ${ks.length + 1}`, icon: KID_ICONS.find((x) => !used.has(x)) || '🐻' });
+    state.settings = await api.saveSettings({ kids: ks });
+    toast('新增好了，可以改名字再按「儲存名字」');
+    return refreshStars(), renderParent();
+  }
+  const del = e.target.closest('[data-kdel]');
+  if (del) {
+    const k = ks.find((x) => x.id === del.dataset.kdel);
+    if (!(await askConfirm(`確定要刪除 ${k.icon} ${k.name} 嗎？他的星星和學習紀錄都會一起刪掉，不能復原。`, '刪除'))) return;
+    await api.saveSettings({ kids: ks });
+    state.settings = await api.deleteKid(k.id);
+    state.progress = await api.getProgress();
+    return refreshStars(), renderParent();
+  }
+  if (e.target.closest('[data-ksave]')) {
+    state.settings = await api.saveSettings({ kids: ks });
+    toast('已儲存');
+    return refreshStars(), renderParent();
+  }
 }
 let lastVoices = '';
 window.addEventListener('voices-changed', () => {
